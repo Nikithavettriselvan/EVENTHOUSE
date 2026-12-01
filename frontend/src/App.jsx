@@ -5,6 +5,7 @@ import Signup from "./pages/Signup";
 import Events from "./pages/Events";
 import OrganizerDashboard from "./pages/OrganizerDashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
+import CreateEvent from "./pages/CreateEvent";
 
 function NotFound() {
   return (
@@ -33,6 +34,14 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+        <Route path="/organizer/create" 
+          element={ 
+            <ProtectedRoute roles={["organizer"]}>
+              <CreateEvent />
+            </ProtectedRoute> 
+          }             
+        />  
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>

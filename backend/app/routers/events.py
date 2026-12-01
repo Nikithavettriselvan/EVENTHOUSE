@@ -40,6 +40,18 @@ def list_events(
     return db.scalars(stmt).all()
 
 
+@router.get("/mine", response_model=list[EventResponse])
+def my_events(
+    db: Session = Depends(get_db),
+    user=Depends(require_role("organizer")),
+):
+    stmt = (
+        select(Event)
+        .where(Event.organizer_id == user.id)
+        .order_by(Event.start_time.desc())
+    )
+    return db.scalars(stmt).all()
+
 @router.get("/{event_id}", response_model=EventResponse)
 def get_event(event_id: int, db: Session = Depends(get_db)):
     return get_event_or_404(db, event_id)
@@ -81,3 +93,4 @@ def delete_event(
         raise HTTPException(status_code=403, detail="You can only delete your own events")
     db.delete(event)
     db.commit()
+

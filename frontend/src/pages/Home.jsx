@@ -17,33 +17,36 @@ import { QRCodeSVG } from "qrcode.react";
 const sampleEvents = [
   {
     id: 1,
-    type: "Hackathon",
-    image: "public/images/hackathon.avif", 
     title: "Annual Inter-College Hackathon 2026",
-    date: "Sat, Dec 12, 2026 · 9:00 AM - 6:00 PM",
+    event_type: "hackathon",
+    department: "All",
     venue: "Main Auditorium & Labs",
-    organizer: "ACM Student Chapter",
-    seatsLeft: 42,
+    start_time: "2026-12-12T09:00:00+05:30",
+    registration_deadline: "2026-12-10T18:00:00+05:30",
+    capacity: 100,
+    poster_url: null,
   },
   {
     id: 2,
-    type: "Cultural Fest",
-    image: "public/images/music.jpg",
     title: "Campus Music & Acoustic Night",
-    date: "Fri, Dec 18, 2026 · 6:30 PM - 9:30 PM",
+    event_type: "cultural",
+    department: "All",
     venue: "Open Air Amphitheatre",
-    organizer: "Cultural Affairs Council",
-    seatsLeft: 18,
+    start_time: "2026-12-18T18:30:00+05:30",
+    registration_deadline: "2026-12-16T18:00:00+05:30",
+    capacity: 200,
+    poster_url: null,
   },
   {
     id: 3,
-    type: "Workshop",
-    image: "public/images/hackathon1.png",
     title: "AI in Design & Product Workshop",
-    date: "Wed, Jan 13, 2027 · 3:00 PM - 5:00 PM",
+    event_type: "workshop",
+    department: "CSE",
     venue: "Design Studio, Block B",
-    organizer: "Designers Guild",
-    seatsLeft: 8,
+    start_time: "2027-01-13T15:00:00+05:30",
+    registration_deadline: "2027-01-11T18:00:00+05:30",
+    capacity: 50,
+    poster_url: null,
   },
 ];
 
@@ -205,7 +208,7 @@ function Home() {
 
         <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {sampleEvents.map((event) => (
-            <EventCard key={event.id} {...event} />
+            <EventCard key={event.id} event={event} />
           ))}
         </div>
       </section>
