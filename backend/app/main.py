@@ -4,7 +4,7 @@ from sqlalchemy import text
 
 from app.database import Base, engine
 from app.models.user import User
-from app.routers import auth,users
+from app.routers import auth,users, events
 
 # Create FastAPI application
 app = FastAPI()
@@ -15,6 +15,7 @@ Base.metadata.create_all(bind=engine)
 # Register authentication router
 app.include_router(auth.router)
 app.include_router(users.router)
+app.include_router(events.router)
 
 # CORS configuration
 app.add_middleware(
