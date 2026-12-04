@@ -6,6 +6,7 @@ import Events from "./pages/Events";
 import OrganizerDashboard from "./pages/OrganizerDashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 import CreateEvent from "./pages/CreateEvent";
+import EventDetails from "./pages/EventDetails";
 
 function NotFound() {
   return (
@@ -42,6 +43,13 @@ function App() {
             </ProtectedRoute> 
           }             
         />  
+        <Route path="/events/:id"
+          element={
+          <ProtectedRoute>
+            <EventDetails />
+          </ProtectedRoute>
+          }
+        />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
