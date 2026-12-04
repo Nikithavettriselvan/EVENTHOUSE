@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
-  ArrowLeft, Calendar, MapPin, Building2, Hourglass, Users, Clock, UserPlus,
+  ArrowLeft, Calendar, MapPin, Building2, Hourglass, Users, Clock, UserPlus, CheckCircle2,
 } from "lucide-react";
 import Navbar from "../components/Navbar";
 import { useAuth } from "../context/AuthContext";
@@ -44,6 +44,9 @@ function EventDetails() {
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [registered, setRegistered] = useState(false);
+  const [registering, setRegistering] = useState(false);
+  const [regError, setRegError] = useState("");
 
   useEffect(() => {
     api
@@ -55,8 +58,39 @@ function EventDetails() {
       .finally(() => setLoading(false));
   }, [id]);
 
+  useEffect(() => {
+    if (user?.role !== "student") return;
+    api
+      .get("/registrations/mine")
+      .then((res) =>
+        setRegistered(res.data.some((t) => t.event.id === Number(id)))
+      )
+      .catch(() => {});
+  }, [id, user?.role]);
+
   const closed = event && new Date(event.registration_deadline) < new Date();
   const isOwner = event && user && user.id === event.organizer_id;
+  const full = event && event.seats_left === 0;
+
+  const handleRegister = async () => {
+    setRegError("");
+    setRegistering(true);
+    try {
+      await api.post(`/registrations/events/${id}`);
+      setRegistered(true);
+      setEvent((e) => ({
+        ...e,
+        registered_count: e.registered_count + 1,
+        seats_left: Math.max(e.seats_left - 1, 0),
+      }));
+    } catch (err) {
+      const msg = err.response?.data?.detail;
+      if (msg === "Already registered") setRegistered(true);
+      setRegError(typeof msg === "string" ? msg : "Could not register. Try again.");
+    } finally {
+      setRegistering(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -107,7 +141,7 @@ function EventDetails() {
               <div className="flex items-center justify-between rounded-xl border border-slate-200 p-4">
                 <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                   <Users size={16} className="text-indigo-600" />
-                  {event.capacity} seats
+                  {event.seats_left} of {event.capacity} seats left
                 </p>
                 <p className={`flex items-center gap-1 text-xs ${closed ? "text-red-600" : "text-slate-500"}`}>
                   <Clock size={12} /> {closesIn(event.registration_deadline)}
@@ -124,13 +158,29 @@ function EventDetails() {
 
               {/* Action */}
               {user?.role === "student" && (
-                <button
-                  disabled
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 py-3 font-medium text-white opacity-50"
-                >
-                  <UserPlus size={16} />
-                  {closed ? "Registration closed" : "Register (coming soon)"}
-                </button>
+                <div className="space-y-2">
+                  {registered ? (
+                    <p className="flex items-center gap-2 rounded-lg bg-green-50 p-3 text-sm font-medium text-green-700">
+                      <CheckCircle2 size={16} /> You're registered for this event.
+                    </p>
+                  ) : (
+                    <button
+                      onClick={handleRegister}
+                      disabled={closed || full || registering}
+                      className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 py-3 font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <UserPlus size={16} />
+                      {registering
+                        ? "Registering..."
+                        : closed
+                        ? "Registration closed"
+                        : full
+                        ? "Event is full"
+                        : "Register"}
+                    </button>
+                  )}
+                  {regError && <p className="text-sm text-red-600">{regError}</p>}
+                </div>
               )}
 
               {isOwner && (
