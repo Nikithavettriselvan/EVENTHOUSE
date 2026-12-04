@@ -1,5 +1,5 @@
 from app.database import Base, DATABASE_URL
-from app.models import user,event
+from app.models import user,event, registration
 from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config
