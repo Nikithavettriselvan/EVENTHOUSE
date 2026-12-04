@@ -1,11 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import require_role
 from app.models.event import Event
 from app.schemas.event import EventCreate, EventUpdate, EventResponse
+from app.models.registration import Registration
 
 router = APIRouter(prefix="/events", tags=["Events"])
 
@@ -15,7 +16,11 @@ def get_event_or_404(db: Session, event_id: int) -> Event:
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
     return event
-
+def to_event_response(event: Event, registered_count: int) -> EventResponse:
+    data = EventResponse.model_validate(event)
+    data.registered_count = registered_count
+    data.seats_left = max(event.capacity - registered_count, 0)
+    return data
 
 @router.post("/", response_model=EventResponse, status_code=201)
 def create_event(
@@ -36,9 +41,16 @@ def list_events(
     limit: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
-    stmt = select(Event).order_by(Event.start_time.desc()).offset(skip).limit(limit)
-    return db.scalars(stmt).all()
-
+    stmt = (
+        select(Event, func.count(Registration.id))
+        .outerjoin(Registration, Registration.event_id == Event.id)
+        .group_by(Event.id)
+        .order_by(Event.start_time.desc())
+        .offset(skip)
+        .limit(limit)
+    )
+    rows = db.execute(stmt).all()
+    return [to_event_response(event, count) for event, count in rows]
 
 @router.get("/mine", response_model=list[EventResponse])
 def my_events(
@@ -54,8 +66,11 @@ def my_events(
 
 @router.get("/{event_id}", response_model=EventResponse)
 def get_event(event_id: int, db: Session = Depends(get_db)):
-    return get_event_or_404(db, event_id)
-
+    event = get_event_or_404(db, event_id)
+    count = db.scalar(
+        select(func.count(Registration.id)).where(Registration.event_id == event_id)
+    )
+    return to_event_response(event, count or 0)
 
 @router.patch("/{event_id}", response_model=EventResponse)
 def update_event(

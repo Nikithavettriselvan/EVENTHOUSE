@@ -48,4 +48,6 @@ class EventUpdate(BaseModel):
 class EventResponse(EventBase):
     id: int
     organizer_id: int
+    registered_count: int = 0
+    seats_left: int = 0
     model_config = ConfigDict(from_attributes=True)
