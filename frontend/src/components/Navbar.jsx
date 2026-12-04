@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Ticket, Search, Menu, X } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+
 const links = [
   { label: "Browse Events", href: "#events" },
   { label: "How it Works", href: "#how-it-works" },
@@ -18,7 +19,6 @@ function Navbar() {
     setOpen(false);
     navigate("/login");
   };
-  
 
   // Stop the page behind the drawer from scrolling, and close with the Escape key
   useEffect(() => {
@@ -72,7 +72,17 @@ function Navbar() {
           <div className="hidden items-center gap-3 md:flex">
             {user ? (
               <>
-                <span className="text-sm font-medium text-slate-700">Hi, {user.name.split(" ")[0]}</span>
+                {user.role === "student" && (
+                  <Link
+                    to="/my-tickets"
+                    className="text-sm font-semibold text-slate-700 hover:text-indigo-600"
+                  >
+                    My Tickets
+                  </Link>
+                )}
+                <span className="text-sm font-medium text-slate-700">
+                  Hi, {user.name.split(" ")[0]}
+                </span>
                 <button
                   onClick={handleLogout}
                   className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
@@ -147,12 +157,23 @@ function Navbar() {
 
         <div className="mt-auto flex flex-col gap-3">
           {user ? (
-            <button
-              onClick={handleLogout}
-              className="rounded-lg border border-slate-200 px-4 py-3 text-center font-semibold text-slate-700"
-            >
-              Logout
-            </button>
+            <>
+              {user.role === "student" && (
+                <Link
+                  to="/my-tickets"
+                  onClick={close}
+                  className="rounded-lg border border-slate-200 px-4 py-3 text-center font-semibold text-slate-700"
+                >
+                  My Tickets
+                </Link>
+              )}
+              <button
+                onClick={handleLogout}
+                className="rounded-lg border border-slate-200 px-4 py-3 text-center font-semibold text-slate-700"
+              >
+                Logout
+              </button>
+            </>
           ) : (
             <>
               <a href="/login" onClick={close} className="rounded-lg border border-slate-200 px-4 py-3 text-center font-semibold text-slate-700">Login</a>

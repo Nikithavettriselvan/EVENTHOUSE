@@ -7,6 +7,8 @@ import OrganizerDashboard from "./pages/OrganizerDashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 import CreateEvent from "./pages/CreateEvent";
 import EventDetails from "./pages/EventDetails";
+import MyTickets from "./pages/MyTickets";
+import TicketDetail from "./pages/TicketDetail";
 
 function NotFound() {
   return (
@@ -47,6 +49,20 @@ function App() {
           element={
           <ProtectedRoute>
             <EventDetails />
+          </ProtectedRoute>
+          }
+        />
+        <Route path="/my-tickets"
+          element={
+          <ProtectedRoute roles={["student"]}>
+            <MyTickets />
+          </ProtectedRoute>
+          }
+        />
+        <Route path="/my-tickets/:id"
+          element={
+          <ProtectedRoute roles={["student"]}>
+            <TicketDetail />
           </ProtectedRoute>
           }
         />
