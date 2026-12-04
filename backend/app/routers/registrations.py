@@ -10,8 +10,8 @@ from app.dependencies import require_role
 from app.models.event import Event
 from app.models.registration import Registration
 from app.models.user import User
-from app.schemas.registration import RegistrationOut
-
+from app.schemas.registration import RegistrationOut, TicketOut
+from app.schemas.event import EventResponse
 router = APIRouter(prefix="/registrations", tags=["Registrations"])
 
 
@@ -66,3 +66,26 @@ def register_for_event(
         raise HTTPException(status_code=409, detail="Already registered")
     db.refresh(registration)
     return registration
+
+@router.get("/mine", response_model=list[TicketOut])
+def my_tickets(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role("student")),
+):
+    rows = db.execute(
+        select(Registration, Event)
+        .join(Event, Event.id == Registration.event_id)
+        .where(Registration.user_id == current_user.id)
+        .order_by(Registration.created_at.desc())
+    ).all()
+
+    return [
+        TicketOut(
+            id=reg.id,
+            ticket_code=reg.ticket_code,
+            checked_in_at=reg.checked_in_at,
+            created_at=reg.created_at,
+            event=EventResponse.model_validate(event),
+        )
+        for reg, event in rows
+    ]
