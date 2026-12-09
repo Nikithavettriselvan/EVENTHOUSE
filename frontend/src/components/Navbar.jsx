@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { Ticket, Search, Menu, X } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
@@ -88,6 +89,14 @@ function Navbar() {
                     className="text-sm font-semibold text-slate-700 hover:text-indigo-600"
                   >
                     My Tickets
+                  </Link>
+                )}
+                {user.role === "organizer" && (
+                  <Link
+                    to="/organizer"
+                    className="text-sm font-semibold text-slate-700 hover:text-indigo-600"
+                  >
+                    Dashboard
                   </Link>
                 )}
                 <span className="text-sm font-medium text-slate-700">
@@ -186,6 +195,15 @@ function Navbar() {
                   className="rounded-lg border border-slate-200 px-4 py-3 text-center font-semibold text-slate-700"
                 >
                   My Tickets
+                </Link>
+              )}
+              {user.role === "organizer" && (
+                <Link
+                  to="/organizer"
+                  onClick={close}
+                  className="rounded-lg border border-slate-200 px-4 py-3 text-center font-semibold text-slate-700"
+                >
+                  Dashboard
                 </Link>
               )}
               <button
