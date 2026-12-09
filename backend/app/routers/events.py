@@ -16,12 +16,15 @@ def get_event_or_404(db: Session, event_id: int) -> Event:
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
     return event
-def to_event_response(event: Event, registered_count: int) -> EventResponse:
+
+def to_event_response(
+    event: Event, registered_count: int, checked_in_count: int = 0
+) -> EventResponse:
     data = EventResponse.model_validate(event)
     data.registered_count = registered_count
+    data.checked_in_count = checked_in_count
     data.seats_left = max(event.capacity - registered_count, 0)
     return data
-
 @router.post("/", response_model=EventResponse, status_code=201)
 def create_event(
     data: EventCreate,
@@ -32,7 +35,7 @@ def create_event(
     db.add(event)
     db.commit()
     db.refresh(event)
-    return event
+    return to_event_response(event, 0, 0)   
 
 
 @router.get("/", response_model=list[EventResponse])
@@ -42,7 +45,7 @@ def list_events(
     db: Session = Depends(get_db),
 ):
     stmt = (
-        select(Event, func.count(Registration.id))
+        select(Event, func.count(Registration.id), func.count(Registration.checked_in_at))
         .outerjoin(Registration, Registration.event_id == Event.id)
         .group_by(Event.id)
         .order_by(Event.start_time.desc())
@@ -50,7 +53,7 @@ def list_events(
         .limit(limit)
     )
     rows = db.execute(stmt).all()
-    return [to_event_response(event, count) for event, count in rows]
+    return [to_event_response(e, reg, att) for e, reg, att in rows]
 
 @router.get("/mine", response_model=list[EventResponse])
 def my_events(
@@ -58,19 +61,27 @@ def my_events(
     user=Depends(require_role("organizer")),
 ):
     stmt = (
-        select(Event)
+        select(
+            Event,
+            func.count(Registration.id),
+            func.count(Registration.checked_in_at),
+        )
+        .outerjoin(Registration, Registration.event_id == Event.id)
         .where(Event.organizer_id == user.id)
+        .group_by(Event.id)
         .order_by(Event.start_time.desc())
     )
-    return db.scalars(stmt).all()
+    rows = db.execute(stmt).all()
+    return [to_event_response(e, reg, att) for e, reg, att in rows]
 
 @router.get("/{event_id}", response_model=EventResponse)
 def get_event(event_id: int, db: Session = Depends(get_db)):
     event = get_event_or_404(db, event_id)
-    count = db.scalar(
-        select(func.count(Registration.id)).where(Registration.event_id == event_id)
-    )
-    return to_event_response(event, count or 0)
+    reg, att = db.execute(
+        select(func.count(Registration.id), func.count(Registration.checked_in_at))
+        .where(Registration.event_id == event_id)
+    ).one()
+    return to_event_response(event, reg, att)
 
 @router.patch("/{event_id}", response_model=EventResponse)
 def update_event(
@@ -94,7 +105,11 @@ def update_event(
 
     db.commit()
     db.refresh(event)
-    return event
+    reg, att = db.execute(
+        select(func.count(Registration.id), func.count(Registration.checked_in_at))
+        .where(Registration.event_id == event_id)
+    ).one()
+    return to_event_response(event, reg, att)
 
 
 @router.delete("/{event_id}", status_code=204)

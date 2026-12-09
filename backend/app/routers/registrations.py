@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -119,7 +119,8 @@ def check_in(
     # 2. Indha organizer-oda event-ah?
     if event.organizer_id != current_user.id:
         raise HTTPException(status_code=403, detail="This ticket is not for your event")
-
+    if reg.event_id != payload.event_id:
+        raise HTTPException(status_code=400, detail="This ticket is for a different event")
     # 3. Already scan aagiducha?
     if reg.checked_in_at is not None:
         raise HTTPException(status_code=409, detail="Already checked in")
@@ -130,8 +131,16 @@ def check_in(
     db.commit()
     db.refresh(reg)
 
+    attended = db.scalar(
+        select(func.count(Registration.id)).where(
+            Registration.event_id == event.id,
+            Registration.checked_in_at.is_not(None),
+        )
+    )
+
     return CheckInResponse(
         student_name=student.name,
         event_title=event.title,
         checked_in_at=reg.checked_in_at,
+        attended_count=attended or 0,
     )

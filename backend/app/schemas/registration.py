@@ -25,9 +25,11 @@ class TicketOut(BaseModel):
 
 class CheckInRequest(BaseModel):
     ticket_code: str = Field(min_length=1, max_length=64)
+    event_id: int
 
 
 class CheckInResponse(BaseModel):
     student_name: str
     event_title: str
     checked_in_at: datetime
+    attended_count: int
