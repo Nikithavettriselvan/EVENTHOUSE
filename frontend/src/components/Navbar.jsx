@@ -4,9 +4,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 const links = [
-  { label: "Browse Events", href: "#events" },
-  { label: "How it Works", href: "#how-it-works" },
-  { label: "For Organizers", href: "#organizers" },
+  { label: "Browse Events", to: "/events" },
+  { label: "How it Works", href: "/#how-it-works" },
+  { label: "For Organizers", href: "/#organizers" },
 ];
 
 function Navbar() {
@@ -36,26 +36,36 @@ function Navbar() {
       <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/90 backdrop-blur">
         <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
           {/* Logo */}
-          <a href="/" className="flex items-center gap-2">
+          <Link to="/" className="flex items-center gap-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white">
               <Ticket size={20} />
             </span>
             <span className="text-lg font-bold text-slate-900">
               Event<span className="text-indigo-600">House</span>
             </span>
-          </a>
+          </Link>
 
           {/* Desktop links */}
           <div className="hidden items-center gap-6 md:flex">
-            {links.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                className="text-sm font-medium text-slate-600 hover:text-indigo-600"
-              >
-                {link.label}
-              </a>
-            ))}
+            {links.map((link) =>
+              link.to ? (
+                <Link
+                  key={link.label}
+                  to={link.to}
+                  className="text-sm font-medium text-slate-600 hover:text-indigo-600"
+                >
+                  {link.label}
+                </Link>
+              ) : (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  className="text-sm font-medium text-slate-600 hover:text-indigo-600"
+                >
+                  {link.label}
+                </a>
+              )
+            )}
           </div>
 
           {/* Search box (desktop only, not functional yet) */}
@@ -92,8 +102,8 @@ function Navbar() {
               </>
             ) : (
               <>
-                <a href="/login" className="text-sm font-semibold text-slate-700 hover:text-indigo-600">Login</a>
-                <a href="/signup" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Sign Up</a>
+                <Link to="/login" className="text-sm font-semibold text-slate-700 hover:text-indigo-600">Login</Link>
+                <Link to="/signup" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Sign Up</Link>
               </>
             )}
           </div>
@@ -143,16 +153,27 @@ function Navbar() {
         </div>
 
         <div className="mt-8 flex flex-col gap-1">
-          {links.map((link) => (
-            <a
-              key={link.label}
-              href={link.href}
-              onClick={close}
-              className="rounded-lg px-3 py-3 text-base font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-600"
-            >
-              {link.label}
-            </a>
-          ))}
+          {links.map((link) =>
+            link.to ? (
+              <Link
+                key={link.label}
+                to={link.to}
+                onClick={close}
+                className="rounded-lg px-3 py-3 text-base font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-600"
+              >
+                {link.label}
+              </Link>
+            ) : (
+              <a
+                key={link.label}
+                href={link.href}
+                onClick={close}
+                className="rounded-lg px-3 py-3 text-base font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-600"
+              >
+                {link.label}
+              </a>
+            )
+          )}
         </div>
 
         <div className="mt-auto flex flex-col gap-3">
@@ -176,8 +197,8 @@ function Navbar() {
             </>
           ) : (
             <>
-              <a href="/login" onClick={close} className="rounded-lg border border-slate-200 px-4 py-3 text-center font-semibold text-slate-700">Login</a>
-              <a href="/signup" onClick={close} className="rounded-lg bg-indigo-600 px-4 py-3 text-center font-semibold text-white">Sign Up</a>
+              <Link to="/login" onClick={close} className="rounded-lg border border-slate-200 px-4 py-3 text-center font-semibold text-slate-700">Login</Link>
+              <Link to="/signup" onClick={close} className="rounded-lg bg-indigo-600 px-4 py-3 text-center font-semibold text-white">Sign Up</Link>
             </>
           )}
         </div>
