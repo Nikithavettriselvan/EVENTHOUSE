@@ -12,7 +12,14 @@ from app.models.registration import Registration
 from app.models.user import User
 from app.schemas.registration import RegistrationOut, TicketOut
 from app.schemas.event import EventResponse
+from app.schemas.registration import (
+    CheckInRequest,
+    CheckInResponse,
+    RegistrationOut,
+    TicketOut,
+)
 router = APIRouter(prefix="/registrations", tags=["Registrations"])
+
 
 
 @router.post(
@@ -89,3 +96,42 @@ def my_tickets(
         )
         for reg, event in rows
     ]
+
+
+@router.post("/check-in", response_model=CheckInResponse)
+def check_in(
+    payload: CheckInRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role("organizer")),
+):
+    # 1. Ticket lock pannitu edu (rendu organizer same QR-ah same time scan panna, oru thadava mattum pogum)
+    reg = db.execute(
+        select(Registration)
+        .where(Registration.ticket_code == payload.ticket_code)
+        .with_for_update()
+    ).scalar_one_or_none()
+
+    if reg is None:
+        raise HTTPException(status_code=404, detail="Invalid ticket")
+
+    event = db.get(Event, reg.event_id)
+
+    # 2. Indha organizer-oda event-ah?
+    if event.organizer_id != current_user.id:
+        raise HTTPException(status_code=403, detail="This ticket is not for your event")
+
+    # 3. Already scan aagiducha?
+    if reg.checked_in_at is not None:
+        raise HTTPException(status_code=409, detail="Already checked in")
+
+    # 4. Mark
+    reg.checked_in_at = datetime.now(timezone.utc)
+    student = db.get(User, reg.user_id)
+    db.commit()
+    db.refresh(reg)
+
+    return CheckInResponse(
+        student_name=student.name,
+        event_title=event.title,
+        checked_in_at=reg.checked_in_at,
+    )

@@ -1,6 +1,7 @@
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from app.schemas.event import EventResponse
+
 
 
 class RegistrationOut(BaseModel):
@@ -21,3 +22,12 @@ class TicketOut(BaseModel):
     event: EventResponse
 
     model_config = ConfigDict(from_attributes=True)
+
+class CheckInRequest(BaseModel):
+    ticket_code: str = Field(min_length=1, max_length=64)
+
+
+class CheckInResponse(BaseModel):
+    student_name: str
+    event_title: str
+    checked_in_at: datetime
