@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Calendar, MapPin, Eye, Trash2, Plus, LayoutDashboard, CalendarDays,
-  ScanLine, Search, CalendarCheck, Users, UserCheck,
+  ScanLine, Search, CalendarCheck, Users, UserCheck, Pencil
 } from "lucide-react";
 import Navbar from "../components/Navbar";
 import api from "../api/axios";
@@ -252,6 +252,12 @@ function OrganizerDashboard() {
                     className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
                   >
                     <ScanLine size={14} /> Scan
+                  </Link>
+                  <Link
+                    to={`/organizer/events/${e.id}/edit`}
+                    className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+                  >
+                    <Pencil size={14} /> Edit
                   </Link>
                   <Link
                     to={`/events/${e.id}`}

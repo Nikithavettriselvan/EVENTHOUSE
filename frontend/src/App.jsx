@@ -10,6 +10,7 @@ import EventDetails from "./pages/EventDetails";
 import MyTickets from "./pages/MyTickets";
 import TicketDetail from "./pages/TicketDetail";
 import ScanTicket from "./pages/ScanTicket";
+import EditEvent from "./pages/EditEvent";
 
 function NotFound() {
   return (
@@ -71,6 +72,13 @@ function App() {
           element={
           <ProtectedRoute roles={["organizer"]}>
             <ScanTicket />
+          </ProtectedRoute>
+          }
+        />
+        <Route path="/organizer/events/:id/edit"
+          element={
+          <ProtectedRoute roles={["organizer"]}>
+            <EditEvent />
           </ProtectedRoute>
           }
         />
