@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Calendar, MapPin, Eye, Trash2, Plus, LayoutDashboard, CalendarDays,
+  Calendar, MapPin, ClipboardList, Trash2, Plus, LayoutDashboard, CalendarDays,
   ScanLine, Search, CalendarCheck, Users, UserCheck, Pencil
 } from "lucide-react";
 import Navbar from "../components/Navbar";
@@ -263,7 +263,7 @@ function OrganizerDashboard() {
                     to={`/events/${e.id}`}
                     className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
                   >
-                    <Eye size={14} /> View
+                    <ClipboardList size={14} /> Manage
                   </Link>
                   <button
                     onClick={() => handleDelete(e.id)}
