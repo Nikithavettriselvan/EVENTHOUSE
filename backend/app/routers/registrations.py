@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
@@ -19,9 +19,14 @@ from app.schemas.registration import (
     TicketOut,
     AttendeeOut
 )
+from io import BytesIO
+from typing import Literal
+
+from fastapi import Query
+from fastapi.responses import StreamingResponse
+from openpyxl import Workbook
+
 router = APIRouter(prefix="/registrations", tags=["Registrations"])
-
-
 
 @router.post(
     "/events/{event_id}",
@@ -177,3 +182,76 @@ def event_attendees(
         )
         for reg, u in rows
     ]
+
+def _safe(value):
+    # Excel formula injection thadukka: =, +, -, @ la aarambichaa ' munnadi podurom
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@"):
+        return "'" + value
+    return value
+
+
+@router.get("/events/{event_id}/export")
+def export_attendees(
+    event_id: int,
+    type: Literal["registered", "attended"] = Query("registered"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role("organizer")),
+):
+    event = db.get(Event, event_id)
+    if event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    if event.organizer_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not your event")
+
+    stmt = (
+        select(Registration, User)
+        .join(User, User.id == Registration.user_id)
+        .where(Registration.event_id == event_id)
+        .order_by(User.name)
+    )
+    if type == "attended":
+        stmt = stmt.where(Registration.checked_in_at.is_not(None))
+    rows = db.execute(stmt).all()
+
+    ist = timezone(timedelta(hours=5, minutes=30))
+    fmt = lambda d: d.astimezone(ist).strftime("%d-%m-%Y %H:%M") if d else ""
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Attended" if type == "attended" else "Registered"
+    headers = ["S.No", "Name", "Register No", "Department", "Email", "Registered At"]
+    if type == "attended":
+        headers.append("Checked In At")
+    else:
+        headers.append("Status")
+    ws.append(headers)
+
+    for i, (reg, u) in enumerate(rows, start=1):
+        row = [
+            i,
+            _safe(u.name),
+            _safe(u.register_number or ""),
+            _safe(u.department),
+            _safe(u.email),
+            fmt(reg.created_at),
+        ]
+        if type == "attended":
+            row.append(fmt(reg.checked_in_at))
+        else:
+            row.append("Attended" if reg.checked_in_at else "Not attended")
+        ws.append(row)
+
+    for col, width in zip("ABCDEFG", (6, 24, 16, 14, 30, 18, 18)):
+        ws.column_dimensions[col].width = width
+
+    buf = BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+
+    slug = "".join(c if c.isalnum() else "_" for c in event.title)[:40]
+    filename = f"{slug}_{type}.xlsx"
+    return StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
