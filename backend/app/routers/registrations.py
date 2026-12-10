@@ -17,6 +17,7 @@ from app.schemas.registration import (
     CheckInResponse,
     RegistrationOut,
     TicketOut,
+    AttendeeOut
 )
 router = APIRouter(prefix="/registrations", tags=["Registrations"])
 
@@ -144,3 +145,35 @@ def check_in(
         checked_in_at=reg.checked_in_at,
         attended_count=attended or 0,
     )
+
+@router.get("/events/{event_id}/attendees", response_model=list[AttendeeOut])
+def event_attendees(
+    event_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role("organizer")),
+):
+    event = db.get(Event, event_id)
+    if event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    if event.organizer_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not your event")
+
+    rows = db.execute(
+        select(Registration, User)
+        .join(User, User.id == Registration.user_id)
+        .where(Registration.event_id == event_id)
+        .order_by(Registration.created_at)
+    ).all()
+
+    return [
+        AttendeeOut(
+            registration_id=reg.id,
+            name=u.name,
+            email=u.email,
+            department=u.department,
+            register_number=u.register_number,
+            registered_at=reg.created_at,
+            checked_in_at=reg.checked_in_at,
+        )
+        for reg, u in rows
+    ]

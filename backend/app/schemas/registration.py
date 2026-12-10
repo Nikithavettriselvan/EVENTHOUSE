@@ -33,3 +33,12 @@ class CheckInResponse(BaseModel):
     event_title: str
     checked_in_at: datetime
     attended_count: int
+
+class AttendeeOut(BaseModel):
+    registration_id: int
+    name: str
+    email: str
+    department: str
+    register_number: str | None = None
+    registered_at: datetime
+    checked_in_at: datetime | None = None
