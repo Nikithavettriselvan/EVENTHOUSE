@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Ticket, Search, Menu, X } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -13,22 +13,49 @@ const links = [
 function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+
   const [open, setOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const menuRef = useRef(null);
+
   const close = () => setOpen(false);
+
   const handleLogout = () => {
     logout();
     setOpen(false);
+    setMenuOpen(false);
     navigate("/login");
   };
 
-  // Stop the page behind the drawer from scrolling, and close with the Escape key
+  // Mobile drawer: prevent background scrolling and close with Escape.
+  // Desktop dropdown: close when clicking outside.
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
-    const onKey = (e) => e.key === "Escape" && setOpen(false);
+
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        setMenuOpen(false);
+      }
+    };
+
+    const onClickOutside = (e) => {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(e.target)
+      ) {
+        setMenuOpen(false);
+      }
+    };
+
     window.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClickOutside);
+
     return () => {
       document.body.style.overflow = "";
       window.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClickOutside);
     };
   }, [open]);
 
@@ -36,11 +63,13 @@ function Navbar() {
     <>
       <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/90 backdrop-blur">
         <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white">
               <Ticket size={20} />
             </span>
+
             <span className="text-lg font-bold text-slate-900">
               Event<span className="text-indigo-600">House</span>
             </span>
@@ -69,7 +98,7 @@ function Navbar() {
             )}
           </div>
 
-          {/* Search box (desktop only, not functional yet) */}
+          {/* Search box (desktop only) */}
           <div className="hidden w-64 items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 lg:flex">
             <Search size={16} className="text-slate-400" />
             <input
@@ -83,6 +112,7 @@ function Navbar() {
           <div className="hidden items-center gap-3 md:flex">
             {user ? (
               <>
+                {/* Role-based navigation */}
                 {user.role === "student" && (
                   <Link
                     to="/my-tickets"
@@ -91,6 +121,7 @@ function Navbar() {
                     My Tickets
                   </Link>
                 )}
+
                 {user.role === "organizer" && (
                   <Link
                     to="/organizer"
@@ -99,20 +130,55 @@ function Navbar() {
                     Dashboard
                   </Link>
                 )}
-                <span className="text-sm font-medium text-slate-700">
-                  Hi, {user.name.split(" ")[0]}
-                </span>
-                <button
-                  onClick={handleLogout}
-                  className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  Logout
-                </button>
+
+                {/* Profile dropdown */}
+                <div className="relative" ref={menuRef}>
+                  <button
+                    onClick={() => setMenuOpen((o) => !o)}
+                    aria-label="Account menu"
+                    aria-expanded={menuOpen}
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white hover:bg-indigo-700"
+                  >
+                    {user.name?.trim().charAt(0).toUpperCase()}
+                  </button>
+
+                  {menuOpen && (
+                    <div className="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
+                      <div className="border-b border-slate-100 px-3 py-2">
+                        <p className="truncate text-sm font-semibold text-slate-900">
+                          {user.name}
+                        </p>
+
+                        <p className="text-xs capitalize text-slate-500">
+                          {user.role}
+                        </p>
+                      </div>
+
+                      <button
+                        onClick={handleLogout}
+                        className="mt-1 w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50"
+                      >
+                        Logout
+                      </button>
+                    </div>
+                  )}
+                </div>
               </>
             ) : (
               <>
-                <Link to="/login" className="text-sm font-semibold text-slate-700 hover:text-indigo-600">Login</Link>
-                <Link to="/signup" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Sign Up</Link>
+                <Link
+                  to="/login"
+                  className="text-sm font-semibold text-slate-700 hover:text-indigo-600"
+                >
+                  Login
+                </Link>
+
+                <Link
+                  to="/signup"
+                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                >
+                  Sign Up
+                </Link>
               </>
             )}
           </div>
@@ -122,36 +188,38 @@ function Navbar() {
             className="rounded-lg p-2 text-slate-700 md:hidden"
             onClick={() => setOpen(true)}
             aria-label="Open menu"
+            aria-expanded={open}
           >
             <Menu size={24} />
           </button>
         </nav>
       </header>
 
-      {/*
-        The drawer sits OUTSIDE the header on purpose: the header has backdrop-blur,
-        which would trap a "fixed" child inside the header's box.
-      */}
+      {/* Mobile drawer is outside header to avoid backdrop-blur fixed positioning issues */}
 
-      {/* Dark background: tap it to close */}
+      {/* Dark background */}
       <div
         onClick={close}
         className={`fixed inset-0 z-[60] bg-black/40 transition-opacity duration-300 md:hidden ${
-          open ? "opacity-100" : "pointer-events-none opacity-0"
+          open
+            ? "opacity-100"
+            : "pointer-events-none opacity-0"
         }`}
       />
 
-      {/* Drawer that slides in from the right */}
+      {/* Mobile sliding drawer */}
       <aside
         aria-hidden={!open}
         className={`fixed right-0 top-0 z-[70] flex h-full w-72 max-w-[80%] flex-col bg-white p-6 shadow-xl transition-transform duration-300 md:hidden ${
           open ? "translate-x-0" : "translate-x-full"
         }`}
       >
+        {/* Drawer header */}
         <div className="flex items-center justify-between">
           <span className="text-lg font-bold text-slate-900">
             Event<span className="text-indigo-600">House</span>
           </span>
+
           <button
             className="rounded-lg p-2 text-slate-700 hover:bg-slate-100"
             onClick={close}
@@ -161,6 +229,7 @@ function Navbar() {
           </button>
         </div>
 
+        {/* Mobile navigation links */}
         <div className="mt-8 flex flex-col gap-1">
           {links.map((link) =>
             link.to ? (
@@ -185,6 +254,7 @@ function Navbar() {
           )}
         </div>
 
+        {/* Mobile account actions */}
         <div className="mt-auto flex flex-col gap-3">
           {user ? (
             <>
@@ -197,6 +267,7 @@ function Navbar() {
                   My Tickets
                 </Link>
               )}
+
               {user.role === "organizer" && (
                 <Link
                   to="/organizer"
@@ -206,6 +277,7 @@ function Navbar() {
                   Dashboard
                 </Link>
               )}
+
               <button
                 onClick={handleLogout}
                 className="rounded-lg border border-slate-200 px-4 py-3 text-center font-semibold text-slate-700"
@@ -215,8 +287,21 @@ function Navbar() {
             </>
           ) : (
             <>
-              <Link to="/login" onClick={close} className="rounded-lg border border-slate-200 px-4 py-3 text-center font-semibold text-slate-700">Login</Link>
-              <Link to="/signup" onClick={close} className="rounded-lg bg-indigo-600 px-4 py-3 text-center font-semibold text-white">Sign Up</Link>
+              <Link
+                to="/login"
+                onClick={close}
+                className="rounded-lg border border-slate-200 px-4 py-3 text-center font-semibold text-slate-700"
+              >
+                Login
+              </Link>
+
+              <Link
+                to="/signup"
+                onClick={close}
+                className="rounded-lg bg-indigo-600 px-4 py-3 text-center font-semibold text-white"
+              >
+                Sign Up
+              </Link>
             </>
           )}
         </div>
