@@ -1,10 +1,11 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
+from fastapi.staticfiles import StaticFiles
 
 from app.database import Base, engine
 from app.models.user import User
-from app.routers import auth,users, events, registrations
+from app.routers import auth,users, events, registrations,uploads
 
 
 # Create FastAPI application
@@ -18,6 +19,8 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(events.router)
 app.include_router(registrations.router)
+app.include_router(uploads.router)
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 # CORS configuration
 app.add_middleware(

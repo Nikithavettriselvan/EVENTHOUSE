@@ -94,10 +94,22 @@ def update_event(
     if event.organizer_id != user.id:
         raise HTTPException(status_code=403, detail="You can only edit your own events")
 
-    for field, value in data.model_dump(exclude_unset=True).items():
+    reg, att = db.execute(
+        select(func.count(Registration.id), func.count(Registration.checked_in_at))
+        .where(Registration.event_id == event_id)
+    ).one()
+
+    changes = data.model_dump(exclude_unset=True)
+
+    if "capacity" in changes and changes["capacity"] < reg:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Capacity cannot be less than registered count ({reg})",
+        )
+
+    for field, value in changes.items():
         setattr(event, field, value)
 
-    # merge aana apram time check (illa na DB constraint 500 error tharum)
     if event.end_time <= event.start_time:
         raise HTTPException(status_code=422, detail="end_time must be after start_time")
     if event.registration_deadline > event.start_time:
@@ -105,10 +117,6 @@ def update_event(
 
     db.commit()
     db.refresh(event)
-    reg, att = db.execute(
-        select(func.count(Registration.id), func.count(Registration.checked_in_at))
-        .where(Registration.event_id == event_id)
-    ).one()
     return to_event_response(event, reg, att)
 
 
