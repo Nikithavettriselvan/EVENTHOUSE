@@ -29,6 +29,7 @@ import secrets
 import os
 from fastapi.responses import StreamingResponse
 from app.services.certificate import build_certificate_pdf
+from app.services.event_report import build_event_report_pdf
 router = APIRouter(prefix="/registrations", tags=["Registrations"])
 
 @router.post(
@@ -299,4 +300,51 @@ def download_certificate(
         pdf,
         media_type="application/pdf",
         headers={"Content-Disposition": 'attachment; filename="certificate.pdf"'},
+    )
+
+@router.get("/events/{event_id}/report")
+def event_report(
+    event_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role("organizer")),
+):
+    event = db.get(Event, event_id)
+    if event is None or event.organizer_id != current_user.id:
+        raise HTTPException(status_code=404, detail="Event not found")
+    if event.end_time > datetime.now(timezone.utc):
+        raise HTTPException(status_code=403, detail="Report available after the event ends")
+
+    result = db.execute(
+        select(Registration, User)
+        .join(User, User.id == Registration.user_id)
+        .where(Registration.event_id == event_id)
+        .order_by(User.name)
+    ).all()
+
+    rows = [
+        {
+            "name": u.name,
+            "register_number": u.register_number,
+            "department": u.department,
+            "attended": r.checked_in_at is not None,
+        }
+        for r, u in result
+    ]
+
+    pdf = build_event_report_pdf(
+        {
+            "title": event.title,
+            "event_type": event.event_type,
+            "department": event.department,
+            "venue": event.venue,
+            "organizer_name": current_user.name,
+            "date": event.start_time.strftime("%d %B %Y"),
+            "capacity": event.capacity,
+        },
+        rows,
+    )
+    return StreamingResponse(
+        pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="event-report.pdf"'},
     )
