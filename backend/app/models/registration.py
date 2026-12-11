@@ -27,3 +27,6 @@ class Registration(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+    certificate_code: Mapped[str | None] = mapped_column(
+    String(32), unique=True, nullable=True
+    )

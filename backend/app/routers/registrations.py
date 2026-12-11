@@ -25,7 +25,10 @@ from typing import Literal
 from fastapi import Query
 from fastapi.responses import StreamingResponse
 from openpyxl import Workbook
-
+import secrets
+import os
+from fastapi.responses import StreamingResponse
+from app.services.certificate import build_certificate_pdf
 router = APIRouter(prefix="/registrations", tags=["Registrations"])
 
 @router.post(
@@ -133,6 +136,7 @@ def check_in(
 
     # 4. Mark
     reg.checked_in_at = datetime.now(timezone.utc)
+    reg.certificate_code = secrets.token_urlsafe(12)
     student = db.get(User, reg.user_id)
     db.commit()
     db.refresh(reg)
@@ -254,4 +258,45 @@ def export_attendees(
         buf,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+@router.get("/{registration_id}/certificate")
+def download_certificate(
+    registration_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role("student")),
+):
+    reg = db.get(Registration, registration_id)
+    if reg is None or reg.user_id != current_user.id:
+        raise HTTPException(status_code=404, detail="Registration not found")
+
+    if reg.checked_in_at is None:
+        raise HTTPException(status_code=403, detail="Certificate is only for attended students")
+
+    event = db.get(Event, reg.event_id)
+    if event.end_time > datetime.now(timezone.utc):
+        raise HTTPException(status_code=403, detail="Certificate available after the event ends")
+
+    # Old check-ins-ku fallback
+    if reg.certificate_code is None:
+        reg.certificate_code = secrets.token_urlsafe(12)
+        db.commit()
+        db.refresh(reg)
+
+    organizer = db.get(User, event.organizer_id)
+    frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
+
+    pdf = build_certificate_pdf(
+        student_name=current_user.name,
+        event_title=event.title,
+        event_date=event.start_time.strftime("%d %B %Y"),
+        organizer_name=organizer.name,
+        certificate_code=reg.certificate_code,
+        verify_url=f"{frontend_url}/verify/{reg.certificate_code}",
+    )
+
+    return StreamingResponse(
+        pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="certificate.pdf"'},
     )

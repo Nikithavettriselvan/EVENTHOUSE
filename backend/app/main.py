@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from app.database import Base, engine
 from app.models.user import User
 from app.routers import auth,users, events, registrations,uploads
-
+from app.routers import verify
 
 # Create FastAPI application
 app = FastAPI()
@@ -22,6 +22,7 @@ app.include_router(registrations.router)
 app.include_router(uploads.router)
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
+app.include_router(verify.router)
 # CORS configuration
 app.add_middleware(
     CORSMiddleware,
