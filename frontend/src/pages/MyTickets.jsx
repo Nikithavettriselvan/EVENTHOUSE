@@ -94,6 +94,23 @@ function MyTickets() {
     }
   };
 
+  // Cancel Registration
+  const cancelRegistration = async (registrationId) => {
+    if (!window.confirm("Cancel this registration?")) return;
+
+    try {
+      await api.delete(`/registrations/${registrationId}`);
+
+      setTickets((prev) =>
+        prev.filter((t) => t.id !== registrationId)
+      );
+    } catch (err) {
+      alert(
+        err.response?.data?.detail || "Could not cancel registration"
+      );
+    }
+  };
+
   // Filter tickets
   const shown =
     tab === "Attended"
@@ -230,6 +247,17 @@ function MyTickets() {
                     Show QR
                   </Link>
                 )}
+
+                {/* Cancel Registration - Before Event Starts */}
+                {!t.checked_in_at &&
+                  new Date(t.event.start_time) > new Date() && (
+                    <button
+                      onClick={() => cancelRegistration(t.id)}
+                      className="mt-3 w-full rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
+                    >
+                      Cancel Registration
+                    </button>
+                  )}
 
                 {/* Download Certificate - Attended + Event Ended */}
                 {t.checked_in_at && eventEnded && (
