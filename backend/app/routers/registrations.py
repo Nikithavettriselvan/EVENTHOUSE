@@ -348,3 +348,27 @@ def event_report(
         media_type="application/pdf",
         headers={"Content-Disposition": 'attachment; filename="event-report.pdf"'},
     )
+
+@router.delete("/{registration_id}", status_code=204)
+def cancel_registration(
+    registration_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role("student")),
+):
+    reg = db.execute(
+        select(Registration)
+        .where(Registration.id == registration_id)
+        .with_for_update()
+    ).scalar_one_or_none()
+
+    if reg is None or reg.user_id != current_user.id:
+        raise HTTPException(status_code=404, detail="Registration not found")
+    if reg.checked_in_at is not None:
+        raise HTTPException(status_code=409, detail="Cannot cancel after check-in")
+
+    event = db.get(Event, reg.event_id)
+    if event.start_time <= datetime.now(timezone.utc):
+        raise HTTPException(status_code=403, detail="Cannot cancel after the event has started")
+
+    db.delete(reg)
+    db.commit()
