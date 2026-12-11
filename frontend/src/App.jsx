@@ -11,6 +11,7 @@ import MyTickets from "./pages/MyTickets";
 import TicketDetail from "./pages/TicketDetail";
 import ScanTicket from "./pages/ScanTicket";
 import EditEvent from "./pages/EditEvent";
+import VerifyCertificate from "./pages/VerifyCertificate";
 
 function NotFound() {
   return (
@@ -82,6 +83,7 @@ function App() {
           </ProtectedRoute>
           }
         />
+        <Route path="/verify/:code" element={<VerifyCertificate />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
