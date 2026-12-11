@@ -66,7 +66,7 @@ function StatusChip({ attendee, ended }) {
   );
 }
 
-function AttendeesPanel({ eventId, attendees, loading, error, ended }) {
+function AttendeesPanel({ eventId, attendees, loading, error, ended, event }) {
   const [tab, setTab] = useState("registered");
   const [query, setQuery] = useState("");
   const [downloading, setDownloading] = useState(false);
@@ -124,6 +124,31 @@ function AttendeesPanel({ eventId, attendees, loading, error, ended }) {
     }
   };
 
+  // Download event report as PDF
+  const downloadReport = async () => {
+    try {
+      const res = await api.get(`/registrations/events/${event.id}/report`, {
+        responseType: "blob",
+      });
+
+      const url = window.URL.createObjectURL(
+        new Blob([res.data], { type: "application/pdf" })
+      );
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${event.title}-report.pdf`;
+
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      alert("Report is available only after the event ends.");
+    }
+  };
+
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <h2 className="text-lg font-semibold text-slate-900">Attendees</h2>
@@ -172,17 +197,29 @@ function AttendeesPanel({ eventId, attendees, loading, error, ended }) {
         </div>
       </div>
 
-      {/* Download Excel button */}
-      <button
-        onClick={handleDownload}
-        disabled={downloading || shown.length === 0}
-        className="mt-3 flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-      >
-        <Download size={14} />
-        {downloading
-          ? "Preparing..."
-          : `Download ${tab === "attended" ? "attended" : "registered"} (Excel)`}
-      </button>
+      {/* Download buttons */}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          onClick={handleDownload}
+          disabled={downloading || shown.length === 0}
+          className="flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+        >
+          <Download size={14} />
+          {downloading
+            ? "Preparing..."
+            : `Download ${tab === "attended" ? "attended" : "registered"} (Excel)`}
+        </button>
+
+        {ended && (
+          <button
+            onClick={downloadReport}
+            className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+          >
+            <Download size={14} />
+            Download Report (PDF)
+          </button>
+        )}
+      </div>
 
       {loading && <p className="mt-4 text-sm text-slate-600">Loading...</p>}
       {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
@@ -479,6 +516,7 @@ function EventDetails() {
                   loading={attLoading}
                   error={attError}
                   ended={ended}
+                  event={event}
                 />
               </div>
             )}
