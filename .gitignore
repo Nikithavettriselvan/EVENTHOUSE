@@ -233,3 +233,8 @@ frontend/dist/
 # Environment files
 .env.*
 !.env.example
+
+
+backend/uploads/
+
+uploads/

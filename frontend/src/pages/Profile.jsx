@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+
+import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Mail, Building2, Hash, User as UserIcon, LogOut, Pencil } from "lucide-react";
+import { Mail, Building2, Hash, User as UserIcon, LogOut, Pencil, Camera } from "lucide-react";
 import api from "../api/axios"; // un path
-import { useAuth } from "../context/AuthContext"; // un path
+import { useAuth } from "../context/AuthContext";
+import Avatar from "../components/Avatar";
 
 function Row({ icon: Icon, label, children }) {
   return (
@@ -28,6 +30,43 @@ export default function Profile() {
   const [attended, setAttended] = useState(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const fileRef = useRef(null);
+  const [uploading, setUploading] = useState(false);
+
+  const onPickPhoto = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // same file thirumba select panna mudiyum
+    if (!file) return;
+
+    if (file.size > 2 * 1024 * 1024) {
+      setError("Image must be 2 MB or smaller");
+      return;
+    }
+
+    const fd = new FormData();
+    fd.append("file", file);
+    setUploading(true);
+    setError("");
+
+    try {
+      const res = await api.post("/uploads/avatar", fd);
+      setUser(res.data);
+    } catch (err) {
+      setError(err.response?.data?.detail?.toString() || "Upload failed");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const removePhoto = async () => {
+    try {
+      const res = await api.delete("/uploads/avatar");
+      setUser(res.data);
+    } catch {
+      setError("Could not remove photo");
+    }
+  };
 
   const isStudent = user.role === "student";
 
@@ -85,9 +124,33 @@ export default function Profile() {
       <div className="mt-6 grid gap-6 md:grid-cols-[280px_1fr]">
         {/* Left card */}
         <div className="bg-white rounded-2xl shadow p-6 text-center h-fit">
-          <div className="mx-auto h-24 w-24 rounded-full bg-indigo-600 text-white text-4xl font-bold flex items-center justify-center">
-            {user.name?.[0]?.toUpperCase()}
+          <div className="relative mx-auto h-24 w-24">
+            <Avatar user={user} size={96} />
+            <button
+              onClick={() => fileRef.current?.click()}
+              disabled={uploading}
+              aria-label="Change photo"
+              className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-indigo-600 text-white shadow hover:bg-indigo-700 disabled:opacity-50"
+            >
+              <Camera size={14} />
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={onPickPhoto}
+            />
           </div>
+
+          {uploading && <p className="mt-2 text-xs text-slate-500">Uploading...</p>}
+
+          {user.avatar_url && (
+            <button onClick={removePhoto} className="mt-2 text-xs text-red-600 hover:underline">
+              Remove photo
+            </button>
+          )}
+
           <p className="mt-4 text-lg font-bold text-gray-900">{user.name}</p>
           <p className="text-sm text-gray-500 capitalize">{user.role}</p>
           {isStudent && (

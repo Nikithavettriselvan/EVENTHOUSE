@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Ticket, Search, Menu, X } from "lucide-react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import Avatar from "./Avatar";
 
 const links = [
   { label: "Browse Events", to: "/events" },
@@ -165,9 +166,9 @@ function Navbar() {
                     onClick={() => setMenuOpen((o) => !o)}
                     aria-label="Account menu"
                     aria-expanded={menuOpen}
-                    className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white hover:bg-indigo-700"
+                    className="rounded-full hover:opacity-90"
                   >
-                    {user.name?.trim().charAt(0).toUpperCase()}
+                    <Avatar user={user} size={36} />
                   </button>
 
                   {menuOpen && (

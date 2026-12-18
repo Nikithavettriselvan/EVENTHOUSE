@@ -11,3 +11,4 @@ class User(Base):
     role = Column(String, nullable=False)
     department = Column(String, nullable=False)
     register_number = Column(String, unique=True, nullable=True)
+    avatar_url = Column(String(500), nullable=True)
