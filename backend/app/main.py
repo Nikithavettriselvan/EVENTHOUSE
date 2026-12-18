@@ -10,7 +10,12 @@ from app.routers import verify
 
 # Create FastAPI application
 app = FastAPI()
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from app.limiter import limiter
 
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 # Create database tables
 Base.metadata.create_all(bind=engine)
 
@@ -38,13 +43,3 @@ def home():
     return {"message": "Welcome to Event House API"}
 
 
-@app.get("/test-db")
-def test_database():
-    try:
-        with engine.connect() as connection:
-            connection.execute(text("SELECT 1"))
-
-        return {"message": "PostgreSQL connected successfully!"}
-
-    except Exception as e:
-        return {"error": str(e)}
