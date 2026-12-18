@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Search } from "lucide-react";
 import Navbar from "../components/Navbar";
 import EventCard from "../components/EventCard";
@@ -16,8 +17,9 @@ function Events() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState("");
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(searchParams.get("search") || "");
 
-  const [search, setSearch] = useState("");
   const [type, setType] = useState("all");
   const [dept, setDept] = useState("All");
 
@@ -33,6 +35,10 @@ function Events() {
       .catch(() => setError("Could not load events."))
       .finally(() => setLoading(false));
   }, []);
+  
+  useEffect(() => {
+    setSearch(searchParams.get("search") || "");
+  }, [searchParams]);
 
   const loadMore = async () => {
     setLoadingMore(true);
@@ -60,7 +66,7 @@ function Events() {
       <Navbar />
       <main className="mx-auto max-w-7xl px-4 py-10">
         <h1 className="text-3xl font-bold text-slate-900">
-          Welcome back, {user?.name} 👋
+          Welcome back, {user.name} 👋
         </h1>
         <p className="mt-2 text-slate-600">
           Find and register for upcoming campus events.

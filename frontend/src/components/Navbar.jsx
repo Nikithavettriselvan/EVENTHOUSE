@@ -1,7 +1,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Ticket, Search, Menu, X } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 const links = [
@@ -13,13 +13,22 @@ const links = [
 function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [query, setQuery] = useState("");
 
   const menuRef = useRef(null);
 
   const close = () => setOpen(false);
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    const q = query.trim();
+    setOpen(false);
+    navigate(q ? `/events?search=${encodeURIComponent(q)}` : "/events");
+  };
 
   const handleLogout = () => {
     logout();
@@ -59,6 +68,20 @@ function Navbar() {
     };
   }, [open]);
 
+  // Fix: Scroll to homepage sections when navigating from any page.
+  useEffect(() => {
+    if (location.hash) {
+      const sectionId = location.hash.substring(1);
+
+      requestAnimationFrame(() => {
+        document.getElementById(sectionId)?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      });
+    }
+  }, [location.pathname, location.hash]);
+
   return (
     <>
       <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/90 backdrop-blur">
@@ -87,26 +110,31 @@ function Navbar() {
                   {link.label}
                 </Link>
               ) : (
-                <a
+                <Link
                   key={link.label}
-                  href={link.href}
+                  to={link.href}
                   className="text-sm font-medium text-slate-600 hover:text-indigo-600"
                 >
                   {link.label}
-                </a>
+                </Link>
               )
             )}
           </div>
 
           {/* Search box (desktop only) */}
-          <div className="hidden w-64 items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 lg:flex">
+          <form
+            onSubmit={handleSearch}
+            className="hidden w-64 items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 lg:flex"
+          >
             <Search size={16} className="text-slate-400" />
             <input
               type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
               placeholder="Search events..."
               className="w-full bg-transparent text-sm outline-none placeholder:text-slate-400"
             />
-          </div>
+          </form>
 
           {/* Desktop buttons */}
           <div className="hidden items-center gap-3 md:flex">
@@ -154,6 +182,15 @@ function Navbar() {
                         </p>
                       </div>
 
+                      {/* Profile Link */}
+                      <Link
+                        to="/profile"
+                        onClick={() => setMenuOpen(false)}
+                        className="mt-1 block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-600"
+                      >
+                        Profile
+                      </Link>
+
                       <button
                         onClick={handleLogout}
                         className="mt-1 w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50"
@@ -195,7 +232,7 @@ function Navbar() {
         </nav>
       </header>
 
-      {/* Mobile drawer is outside header to avoid backdrop-blur fixed positioning issues */}
+      {/* Mobile drawer */}
 
       {/* Dark background */}
       <div
@@ -242,14 +279,14 @@ function Navbar() {
                 {link.label}
               </Link>
             ) : (
-              <a
+              <Link
                 key={link.label}
-                href={link.href}
+                to={link.href}
                 onClick={close}
                 className="rounded-lg px-3 py-3 text-base font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-600"
               >
                 {link.label}
-              </a>
+              </Link>
             )
           )}
         </div>
@@ -258,6 +295,15 @@ function Navbar() {
         <div className="mt-auto flex flex-col gap-3">
           {user ? (
             <>
+              {/* Profile Link */}
+              <Link
+                to="/profile"
+                onClick={close}
+                className="rounded-lg border border-slate-200 px-4 py-3 text-center font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600"
+              >
+                Profile
+              </Link>
+
               {user.role === "student" && (
                 <Link
                   to="/my-tickets"
