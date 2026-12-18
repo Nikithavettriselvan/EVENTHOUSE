@@ -40,3 +40,8 @@ class UserLogin(BaseModel):
     @classmethod
     def lowercase_email(cls, v):
         return v.lower()
+
+class UserUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=100)
+    department: str | None = Field(default=None, max_length=100)
+    register_number: str | None = Field(default=None, max_length=30)
