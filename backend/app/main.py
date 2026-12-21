@@ -7,7 +7,7 @@ from app.database import Base, engine
 from app.models.user import User
 from app.routers import auth,users, events, registrations,uploads
 from app.routers import verify
-
+import os
 # Create FastAPI application
 app = FastAPI()
 from slowapi import _rate_limit_exceeded_handler
